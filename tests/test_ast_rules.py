@@ -201,6 +201,25 @@ def test_signals_keep_the_critical_finding(code):
     assert ("negative_shift", "critical") in found and not any(r == "future_label" for r, _ in found)
 
 
+@pytest.mark.parametrize("code", [
+    "import numpy as np\nsignal = np.roll(close, -1) > close",
+    "import numpy\nfwd = numpy.roll(ret, shift=-5)",
+])
+def test_negative_roll_is_critical(code):
+    f = next(f for f in scan_code(code) if f.rule == "negative_roll")
+    assert f.severity == "critical" and f.line == 2 and f.fix
+    assert "negative_roll" in LOOKAHEAD_RULE_IDS
+
+
+@pytest.mark.parametrize("code", [
+    "import numpy as np\nlag = np.roll(close, 1)",
+    "import numpy as np\nlag = np.roll(close, shift=n)",
+    "import numpy as np\nlag = np.roll(close, -n)",
+])
+def test_roll_without_negative_constant_is_not_flagged(code):
+    assert "negative_roll" not in rules(code)
+
+
 def test_future_label_counts_as_lookahead_and_has_fix():
     f = next(f for f in scan_code("y = ret.shift(-1)") if f.rule == "future_label")
     assert "future_label" in LOOKAHEAD_RULE_IDS and "walk-forward" in f.fix
@@ -214,6 +233,7 @@ def test_static_rules_catalog_matches_scan_code():
         "x = close.shift(-1)",
         "x = close.pct_change(-1)",
         "x = close.diff(-1)",
+        "import numpy as np\nx = np.roll(close, -1)",
         "import backtrader as bt\nclass S(bt.Strategy):\n    def next(self):\n        x = self.data.close[1]\n",
         "def broken(:\n",
         "x = close.rolling(10, center=True).mean()",

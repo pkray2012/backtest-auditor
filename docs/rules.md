@@ -3,6 +3,7 @@
 | `negative_shift` | critical | .shift() with a negative period pulls future rows into row t. |
 | `negative_pct_change` | critical | .pct_change() with a negative period pulls future rows into row t. |
 | `negative_diff` | critical | .diff() with a negative period pulls future rows into row t. |
+| `negative_roll` | critical | np.roll() with a negative shift pulls future rows into row t. |
 | `future_bar_index` | critical | Backtrader positive line index (e.g. self.data.close[1], .get(ago=1)) reads future bars. |
 | `syntax_error` | critical | File could not be parsed as valid Python. |
 | `centered_window` | high | rolling(center=True) averages over future observations. |

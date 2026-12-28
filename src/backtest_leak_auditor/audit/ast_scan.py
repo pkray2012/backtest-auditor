@@ -39,6 +39,10 @@ STATIC_RULES: dict[str, dict[str, str]] = {
         "severity": "critical",
         "description": ".diff() with a negative period pulls future rows into row t.",
     },
+    "negative_roll": {
+        "severity": "critical",
+        "description": "np.roll() with a negative shift pulls future rows into row t.",
+    },
     "future_bar_index": {
         "severity": "critical",
         "description": "Backtrader positive line index (e.g. self.data.close[1], .get(ago=1)) reads future bars.",
@@ -230,6 +234,14 @@ def scan_code(code: str) -> list[Finding]:
                     f"negative_{attr}", node.lineno, snip(node),
                     f".{attr}() with a negative period pulls FUTURE rows into row t.",
                     f"Use a non-negative period (e.g. .{attr}(1)); the engine already trades at t+1."))
+
+        if attr == "roll" and isinstance(node.func.value, ast.Name) and node.func.value.id in ("np", "numpy"):
+            shift = node.args[1] if len(node.args) > 1 else _kw(node, "shift")
+            if _neg_const(shift):
+                out.append(_finding(
+                    "negative_roll", node.lineno, snip(node),
+                    "np.roll() with a negative shift pulls FUTURE rows into row t.",
+                    "Use a lag such as .shift(1), which leaves NaN at the start instead of wrapping rows around."))
 
         if attr == "rolling" and _is_true(_kw(node, "center")):
             out.append(_finding(
